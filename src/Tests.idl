@@ -8,8 +8,8 @@ use Std.St as St
 use Std.String as S
 use Std.Bytes (stringToBytes)
 use Std.Tuple (fst, snd)
-use Cases (cases)
-use Crc32.*
+use Crc32.Cases (cases)
+use Crc32.Crc32.*
 
 byte : Int -> Int
 byte i = Std.Maybe.withDefault 0 (S.byteAt cases i)
