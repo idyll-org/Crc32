@@ -1,0 +1,141 @@
+-- The port against the crate: every case in `Cases.idl`, whose expected
+-- checksums came from calling crc32fast itself, plus a few examples.
+
+use Std.Test (assertEq)
+use Std.Collections.Vector as V
+use Std.Collections.Vector (Vector)
+use Std.St as St
+use Std.String as S
+use Std.Bytes (stringToBytes)
+use Std.Tuple (fst, snd)
+use Cases (cases)
+use Crc32.*
+
+byte : Int -> Int
+byte i = Std.Maybe.withDefault 0 (S.byteAt cases i)
+
+digit : Int -> Int
+digit i = byte i - 48
+
+@terminating
+numFrom : Int -> Int -> Int -> Int -> Int
+numFrom i n k acc = if k >= n then acc else numFrom i n (k + 1) (acc * 64 + digit (i + k))
+
+-- A base-64 number of `n` digits at `i`, and where the next field starts.
+num : Int -> Int -> (Int, Int)
+num i n = (numFrom i n 0 0, i + n)
+
+-- A string, its length first, and where the next field starts.
+str : Int -> (String, Int)
+str i = let len = fst (num i 3) in (S.slice cases (i + 3) (i + 3 + len), i + 3 + len)
+
+hexValue : Int -> Int
+hexValue c = if c <= 57 then c - 48 else c - 87
+
+hexAt : String -> Int -> Int
+hexAt s i = hexValue (Std.Maybe.withDefault 0 (S.byteAt s i))
+
+unhex : String -> Array UInt8
+unhex s =
+  St.freeze (St.forRange 0 (S.byteLength s / 2) (\k buf ->
+    St.set buf k (toUInt8 (hexAt s (2 * k) * 16 + hexAt s (2 * k + 1)))) (St.newArray (S.byteLength s / 2) (toUInt8 0)))
+
+@terminating
+decimalFrom : String -> Int -> UInt64 -> UInt64
+decimalFrom s i acc =
+  if i >= S.byteLength s
+    then acc
+    else decimalFrom s (i + 1) (acc * toUInt64 10 + toUInt64 (hexAt s i))
+
+-- A decimal number, as a 64-bit one.
+decimal : String -> UInt64
+decimal s = decimalFrom s 0 (toUInt64 0)
+
+shown : UInt32 -> String
+shown x = S.fromInt (toInt x)
+
+-- One case: what it is, the checksums the crate gave, the port's, and where
+-- the next case starts.
+runCase : Int -> (String, List String, List String, Int)
+runCase i =
+  let
+    kind = fst (num i 1)
+  in if kind == 0
+    then let
+      input = str (i + 1)
+    in let
+      whole = str (snd input)
+    in let
+      split = num (snd whole) 3
+    in let
+      init = str (snd split)
+    in let
+      pieces = str (snd init)
+    in let
+      b = unhex (fst input)
+    in let
+      n = arrayLen b
+    in let
+      h0 = newWithInitial (toUInt32 (decimal (fst init)))
+    in let
+      h1 = update h0 (arraySlice b 0 (fst split))
+    in let
+      h2 = update h1 (arraySlice b (fst split) n)
+    in (fst input, #[fst whole, fst pieces], #[shown (hash b), shown (finalize h2)], snd pieces)
+    else if kind == 1
+      then let
+        a = str (i + 1)
+      in let
+        b = str (snd a)
+      in let
+        expected = str (snd b)
+      in let
+        ha = update newHasher (unhex (fst a))
+      in let
+        hb = update newHasher (unhex (fst b))
+      in (fst a ++ " + " ++ fst b, #[fst expected], #[
+        shown (finalize (combine ha hb))
+      ], snd expected)
+      else let
+        c1 = str (i + 1)
+      in let
+        c2 = str (snd c1)
+      in let
+        len = str (snd c2)
+      in let
+        expected = str (snd len)
+      in let
+        a = newWithInitialLen (toUInt32 (decimal (fst c1))) (toUInt64 0)
+      in let
+        b = newWithInitialLen (toUInt32 (decimal (fst c2))) (decimal (fst len))
+      in (fst c1 ++ " " ++ fst c2 ++ " " ++ fst len, #[fst expected], #[
+        shown (finalize (combine a b))
+      ], snd expected)
+
+-- The cases from `i` on where the port and the crate differ: (input,
+-- expected, actual).
+@terminating
+check : Int -> List (String, List String, List String) -> List (String, List String, List String)
+check i bad =
+  if i >= S.byteLength cases
+    then bad
+    else case runCase i of
+      (input, expected, got, next) ->
+        check next (if expected == got then bad else (input, expected, got) :: bad)
+
+@test
+resultsMatchTheCrate : () -> () ! Test
+resultsMatchTheCrate u =
+  assertEq (Std.Collections.List.take 3 (Std.Collections.List.reverse (check 0 #[]))) #[
+  ] "cases where the port and crc32fast differ"
+
+@test
+examples : () -> () ! Test
+examples u =
+  let
+    a = assertEq (hashString "hello world") (toUInt32 222957957) "hello world"
+  in let
+    b = assertEq (hashString "") (toUInt32 0) "empty"
+  in let
+    h = update (update newHasher (stringToBytes "hello")) (stringToBytes " world")
+  in assertEq (finalize h) (toUInt32 222957957) "in pieces"
