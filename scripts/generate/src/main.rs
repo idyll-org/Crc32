@@ -91,7 +91,7 @@ fn long_literal(text: &str, width: usize) -> String {
             '$' => out.push_str("\\$"),
             ' '..='~' => out.push(c),
             _ => {
-                let _ = write!(out, "\\U{:X}", u32::from(c));
+                let _ = write!(out, "\\U{:08X}", u32::from(c));
             }
         }
     }
@@ -218,7 +218,7 @@ cases =
         counts[0],
         counts[1],
         counts[2],
-        long_literal(&body, 96)
+        long_literal(&body, 4096)
     );
     out
 }

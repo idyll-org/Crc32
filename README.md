@@ -25,7 +25,7 @@ Crc32 = { git = "https://github.com/idyll-org/Crc32", branch = "main" }
 
 ## Use
 
-```
+```idris
 use Crc32 (hashString, newHasher, update, finalize)
 use Std.Bytes (stringToBytes)
 
