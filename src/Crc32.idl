@@ -52,10 +52,7 @@ hashString s = hash (stringToBytes s)
 
 -- A checksum being computed: the state so far, and how many bytes it covers.
 @pub
-record Hasher = {
-  state : UInt32,
-  amount : UInt64
-  }
+record Hasher = { state : UInt32, amount : UInt64 }
 
 @pub
 newHasher : Hasher
