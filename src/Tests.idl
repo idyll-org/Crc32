@@ -19,7 +19,9 @@ digit i = byte i - 48
 
 @terminating
 numFrom : Int -> Int -> Int -> Int -> Int
-numFrom i n k acc = if k >= n then acc else numFrom i n (k + 1) (acc * 64 + digit (i + k))
+numFrom i n k acc
+  | k >= n = acc
+  | otherwise = numFrom i n (k + 1) (acc * 64 + digit (i + k))
 
 -- A base-64 number of `n` digits at `i`, and where the next field starts.
 num : Int -> Int -> (Int, Int)
@@ -30,7 +32,9 @@ str : Int -> (String, Int)
 str i = let len = fst (num i 3) in (S.slice cases (i + 3) (i + 3 + len), i + 3 + len)
 
 hexValue : Int -> Int
-hexValue c = if c <= 57 then c - 48 else c - 87
+hexValue c
+  | c <= 57 = c - 48
+  | otherwise = c - 87
 
 hexAt : String -> Int -> Int
 hexAt s i = hexValue (Std.Maybe.withDefault 0 (S.byteAt s i))
@@ -42,10 +46,9 @@ unhex s =
 
 @terminating
 decimalFrom : String -> Int -> UInt64 -> UInt64
-decimalFrom s i acc =
-  if i >= S.byteLength s
-    then acc
-    else decimalFrom s (i + 1) (acc * toUInt64 10 + toUInt64 (hexAt s i))
+decimalFrom s i acc
+  | i >= S.byteLength s = acc
+  | otherwise = decimalFrom s (i + 1) (acc * toUInt64 10 + toUInt64 (hexAt s i))
 
 -- A decimal number, as a 64-bit one.
 decimal : String -> UInt64
@@ -116,10 +119,10 @@ runCase i =
 -- expected, actual).
 @terminating
 check : Int -> List (String, List String, List String) -> List (String, List String, List String)
-check i bad =
-  if i >= S.byteLength cases
-    then bad
-    else case runCase i of
+check i bad
+  | i >= S.byteLength cases = bad
+  | otherwise =
+    case runCase i of
       (input, expected, got, next) ->
         check next (if expected == got then bad else (input, expected, got) :: bad)
 
