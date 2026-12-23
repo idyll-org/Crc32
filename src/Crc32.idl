@@ -15,11 +15,15 @@ ones : UInt32
 ones = toUInt32 4294967295
 
 step : UInt32 -> UInt32
-step c = if bitAnd c (toUInt32 1) != toUInt32 0 then bitXor poly (shr c 1) else shr c 1
+step c
+  | bitAnd c (toUInt32 1) != toUInt32 0 = bitXor poly (shr c 1)
+  | otherwise = shr c 1
 
 @terminating
 eightSteps : Int -> UInt32 -> UInt32
-eightSteps k c = if k >= 8 then c else eightSteps (k + 1) (step c)
+eightSteps k c
+  | k >= 8 = c
+  | otherwise = eightSteps (k + 1) (step c)
 
 -- The byte-at-a-time table: each byte's contribution.
 table : Array UInt32
@@ -29,10 +33,10 @@ table =
 
 @terminating
 updateFrom : Array UInt8 -> Int -> Int -> UInt32 -> UInt32
-updateFrom bytes n i crc =
-  if i >= n
-    then crc
-    else let
+updateFrom bytes n i crc
+  | i >= n = crc
+  | otherwise =
+    let
       index = toInt (bitAnd (bitXor crc (toUInt32 (arrayGetOr (toUInt8 0) bytes i))) (toUInt32 255))
     in updateFrom bytes n (i + 1) (bitXor (arrayGetOr (toUInt32 0) table index) (shr crc 8))
 
@@ -127,10 +131,10 @@ x2n =
 
 @terminating
 multiplyFrom : UInt32 -> Int -> UInt32 -> UInt32 -> UInt32
-multiplyFrom a i p b2 =
-  if i >= 32
-    then p
-    else let
+multiplyFrom a i p b2
+  | i >= 32 = p
+  | otherwise =
+    let
       one = toUInt32 1
     in let
       zero = toUInt32 0
@@ -161,8 +165,9 @@ combineFrom len2 i p =
 -- `len2` long.
 @pub
 combineChecksums : UInt32 -> UInt32 -> UInt64 -> UInt32
-combineChecksums crc1 crc2 len2 =
-  if len2 == toUInt64 0 then crc1 else bitXor (combineFrom len2 0 crc1) crc2
+combineChecksums crc1 crc2 len2
+  | len2 == toUInt64 0 = crc1
+  | otherwise = bitXor (combineFrom len2 0 crc1) crc2
 
 -- `a` extended by whatever `b` covered.
 @pub
