@@ -79,8 +79,8 @@ runCase i
       a = str (i + 1)
       b = str (snd a)
       expected = str (snd b)
-      ha = update newHasher (unhex (fst a))
-      hb = update newHasher (unhex (fst b))
+      ha = a |> fst |> unhex |> update newHasher
+      hb = b |> fst |> unhex |> update newHasher
     in (fst a ++ " + " ++ fst b, #[fst expected], #[shown (finalize (combine ha hb))], snd expected)
   | otherwise =
     let
