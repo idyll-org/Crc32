@@ -136,11 +136,8 @@ multiplyFrom a i p b2
   | otherwise =
     let
       one = toUInt32 1
-    in let
       zero = toUInt32 0
-    in let
       p2 = if bitAnd (shr a (31 - i)) one != zero then bitXor p b2 else p
-    in let
       b3 = if bitAnd b2 one != zero then bitXor (shr b2 1) poly else shr b2 1
     in multiplyFrom a (i + 1) p2 b3
 
