@@ -62,34 +62,31 @@ shown x = S.fromInt (toInt x)
 runCase : Int -> (String, List String, List String, Int)
 runCase i
   | kind == 0 =
-    let
-      input = str (i + 1)
-      whole = str (snd input)
-      split = num (snd whole) 3
-      init = str (snd split)
-      pieces = str (snd init)
-      b = unhex (fst input)
-      n = arrayLen b
-      h0 = newWithInitial (toUInt32 (decimal (fst init)))
-      h1 = update h0 (arraySlice b 0 (fst split))
-      h2 = update h1 (arraySlice b (fst split) n)
+    let input = str (i + 1)
+        whole = str (snd input)
+        split = num (snd whole) 3
+        init = str (snd split)
+        pieces = str (snd init)
+        b = unhex (fst input)
+        n = arrayLen b
+        h0 = newWithInitial (toUInt32 (decimal (fst init)))
+        h1 = update h0 (arraySlice b 0 (fst split))
+        h2 = update h1 (arraySlice b (fst split) n)
     in (fst input, #[fst whole, fst pieces], #[shown (hash b), shown (finalize h2)], snd pieces)
   | kind == 1 =
-    let
-      a = str (i + 1)
-      b = str (snd a)
-      expected = str (snd b)
-      ha = update newHasher (unhex (fst a))
-      hb = update newHasher (unhex (fst b))
+    let a = str (i + 1)
+        b = str (snd a)
+        expected = str (snd b)
+        ha = update newHasher (unhex (fst a))
+        hb = update newHasher (unhex (fst b))
     in (fst a ++ " + " ++ fst b, #[fst expected], #[shown (finalize (combine ha hb))], snd expected)
   | otherwise =
-    let
-      c1 = str (i + 1)
-      c2 = str (snd c1)
-      len = str (snd c2)
-      expected = str (snd len)
-      a = newWithInitialLen (toUInt32 (decimal (fst c1))) (toUInt64 0)
-      b = newWithInitialLen (toUInt32 (decimal (fst c2))) (decimal (fst len))
+    let c1 = str (i + 1)
+        c2 = str (snd c1)
+        len = str (snd c2)
+        expected = str (snd len)
+        a = newWithInitialLen (toUInt32 (decimal (fst c1))) (toUInt64 0)
+        b = newWithInitialLen (toUInt32 (decimal (fst c2))) (decimal (fst len))
     in (fst c1 ++ " " ++ fst c2 ++ " " ++ fst len, #[fst expected], #[
       shown (finalize (combine a b))
     ], snd expected)
@@ -116,8 +113,7 @@ resultsMatchTheCrate u =
 @test
 examples : () -> () ! Test
 examples u =
-  let
-    a = assertEq (hashString "hello world") (toUInt32 222957957) "hello world"
-    b = assertEq (hashString "") (toUInt32 0) "empty"
-    h = update (update newHasher (stringToBytes "hello")) (stringToBytes " world")
+  let a = assertEq (hashString "hello world") (toUInt32 222957957) "hello world"
+      b = assertEq (hashString "") (toUInt32 0) "empty"
+      h = update (update newHasher (stringToBytes "hello")) (stringToBytes " world")
   in assertEq (finalize h) (toUInt32 222957957) "in pieces"

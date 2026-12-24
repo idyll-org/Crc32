@@ -36,8 +36,8 @@ updateFrom : Array UInt8 -> Int -> Int -> UInt32 -> UInt32
 updateFrom bytes n i crc
   | i >= n = crc
   | otherwise =
-    let
-      index = toInt (bitAnd (bitXor crc (toUInt32 (arrayGetOr (toUInt8 0) bytes i))) (toUInt32 255))
+    let index =
+          toInt (bitAnd (bitXor crc (toUInt32 (arrayGetOr (toUInt8 0) bytes i))) (toUInt32 255))
     in updateFrom bytes n (i + 1) (bitXor (arrayGetOr (toUInt32 0) table index) (shr crc 8))
 
 -- `prev` extended by `bytes`.
@@ -134,11 +134,10 @@ multiplyFrom : UInt32 -> Int -> UInt32 -> UInt32 -> UInt32
 multiplyFrom a i p b2
   | i >= 32 = p
   | otherwise =
-    let
-      one = toUInt32 1
-      zero = toUInt32 0
-      p2 = if bitAnd (shr a (31 - i)) one != zero then bitXor p b2 else p
-      b3 = if bitAnd b2 one != zero then bitXor (shr b2 1) poly else shr b2 1
+    let one = toUInt32 1
+        zero = toUInt32 0
+        p2 = if bitAnd (shr a (31 - i)) one != zero then bitXor p b2 else p
+        b3 = if bitAnd b2 one != zero then bitXor (shr b2 1) poly else shr b2 1
     in multiplyFrom a (i + 1) p2 b3
 
 -- `a` times `b`, modulo the polynomial.
@@ -148,15 +147,13 @@ multiply a b = multiplyFrom a 0 (toUInt32 0) b
 @terminating
 combineFrom : UInt64 -> Int -> UInt32 -> UInt32
 combineFrom len2 i p =
-  let
-    zero = toUInt64 0
+  let zero = toUInt64 0
   in if i >= 64 or shr len2 i == zero
     then p
-    else let
-      set = bitAnd (shr len2 i) (toUInt64 1) != zero
-    in combineFrom len2 (i + 1) (if set
-      then multiply (arrayGetOr (toUInt32 0) x2n (i % 32)) p
-      else p)
+    else let set = bitAnd (shr len2 i) (toUInt64 1) != zero
+         in combineFrom len2 (i + 1) (if set
+           then multiply (arrayGetOr (toUInt32 0) x2n (i % 32)) p
+           else p)
 
 -- The checksum of the bytes of `crc1` followed by those of `crc2`, which are
 -- `len2` long.
