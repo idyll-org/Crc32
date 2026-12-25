@@ -1,4 +1,4 @@
--- crc32: the CRC-32 checksum of zlib, gzip and PNG. A port of Rust's
+-- Crc32: the CRC-32 checksum of zlib, gzip and PNG. A port of Rust's
 -- `crc32fast` crate, version 1.5.2.
 --
 --   use Crc32 (hashString)
