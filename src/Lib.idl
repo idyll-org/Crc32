@@ -5,5 +5,4 @@
 --
 --   hashString "hello world"  -- 222957957 (0x0D4A1185)
 
-@pub
-use Crc32.Crc32.*
+@pub use Crc32.Crc32.*
