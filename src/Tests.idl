@@ -10,9 +10,11 @@ use Std.Bytes (stringToBytes)
 use Std.Tuple (fst, snd)
 use Crc32.Cases (cases)
 use Crc32.Crc32.*
+use Std.Collections.List (reverse, take)
+use Std.Maybe (withDefault)
 
 byte : Int -> Int
-byte i = Std.Maybe.withDefault 0 (S.byteAt cases i)
+byte i = withDefault 0 (S.byteAt cases i)
 
 digit : Int -> Int
 digit i = byte i - 48
@@ -37,7 +39,7 @@ hexValue c
   | otherwise = c - 87
 
 hexAt : String -> Int -> Int
-hexAt s i = hexValue (Std.Maybe.withDefault 0 (S.byteAt s i))
+hexAt s i = hexValue (withDefault 0 (S.byteAt s i))
 
 unhex : String -> Array UInt8
 unhex s =
@@ -107,8 +109,7 @@ check i bad
 @test
 resultsMatchTheCrate : () -> () ! Test
 resultsMatchTheCrate u =
-  assertEq (Std.Collections.List.take 3 (Std.Collections.List.reverse (check 0 #[]))) #[
-  ] "cases where the port and crc32fast differ"
+  assertEq (take 3 (reverse (check 0 #[]))) #[] "cases where the port and crc32fast differ"
 
 @test
 examples : () -> () ! Test
