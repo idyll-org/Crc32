@@ -4,9 +4,10 @@
 -- Copyright Sam Rijs and Alex Crichton, and the Idyll port's authors.
 -- Dual-licensed under Apache-2.0 or MIT: see COPYRIGHT.
 
+use Std.Collections.Array as Array
 use Std.St as St
 use Std.Num.Bits (bitAnd, bitXor, shr)
-use Std.Bytes (stringToBytes)
+use Std.Bytes as Bytes
 
 poly : UInt32
 poly = toUInt32 3988292384
@@ -37,12 +38,12 @@ updateFrom bytes n i crc
   | i >= n = crc
   | otherwise =
     let index =
-          toInt (bitAnd (bitXor crc (toUInt32 (arrayGetOr (toUInt8 0) bytes i))) (toUInt32 255))
-    in updateFrom bytes n (i + 1) (bitXor (arrayGetOr (toUInt32 0) table index) (shr crc 8))
+          toInt (bitAnd (bitXor crc (toUInt32 (Array.getOr (toUInt8 0) bytes i))) (toUInt32 255))
+    in updateFrom bytes n (i + 1) (bitXor (Array.getOr (toUInt32 0) table index) (shr crc 8))
 
 -- `prev` extended by `bytes`.
 updateState : UInt32 -> Array UInt8 -> UInt32
-updateState prev bytes = bitXor (updateFrom bytes (arrayLen bytes) 0 (bitXor prev ones)) ones
+updateState prev bytes = bitXor (updateFrom bytes (Array.length bytes) 0 (bitXor prev ones)) ones
 
 -- The checksum of `bytes`.
 @pub
@@ -52,7 +53,7 @@ hash bytes = updateState (toUInt32 0) bytes
 -- The checksum of the UTF-8 of `s`.
 @pub
 hashString : String -> UInt32
-hashString s = hash (stringToBytes s)
+hashString s = hash (Bytes.fromString s)
 
 -- A checksum being computed: the state so far, and how many bytes it covers.
 @pub
@@ -77,7 +78,7 @@ newWithInitialLen init amount = Hasher { state = init, amount = amount }
 @pub
 update : Hasher -> Array UInt8 -> Hasher
 update h bytes =
-  Hasher { state = updateState h.state bytes, amount = h.amount + toUInt64 (arrayLen bytes) }
+  Hasher { state = updateState h.state bytes, amount = h.amount + toUInt64 (Array.length bytes) }
 
 -- The checksum so far.
 @pub
@@ -94,7 +95,7 @@ reset h = newHasher
 -- x^(2^n) modulo the polynomial, for n from 3 to 34 (so, bytes).
 x2n : Array UInt32
 x2n =
-  arrayFromList #[
+  Array.fromList #[
     toUInt32 8388608,
     toUInt32 32768,
     toUInt32 3988292384,
@@ -152,7 +153,7 @@ combineFrom len2 i p =
     then p
     else let set = bitAnd (shr len2 i) (toUInt64 1) != zero
          in combineFrom len2 (i + 1) (if set
-           then multiply (arrayGetOr (toUInt32 0) x2n (i % 32)) p
+           then multiply (Array.getOr (toUInt32 0) x2n (i % 32)) p
            else p)
 
 -- The checksum of the bytes of `crc1` followed by those of `crc2`, which are

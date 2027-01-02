@@ -1,12 +1,13 @@
 -- The port against the crate: every case in `Cases.idl`, whose expected
 -- checksums came from calling crc32fast itself, plus a few examples.
 
+use Std.Collections.Array as Array
 use Std.Test (assertEq)
 use Std.Collections.Vector as V
 use Std.Collections.Vector (Vector)
 use Std.St as St
 use Std.String as S
-use Std.Bytes (stringToBytes)
+use Std.Bytes as Bytes
 use Std.Tuple (fst, snd)
 use Crc32.Cases (cases)
 use Crc32.Crc32.*
@@ -70,10 +71,10 @@ runCase i
         init = str (snd split)
         pieces = str (snd init)
         b = unhex (fst input)
-        n = arrayLen b
+        n = Array.length b
         h0 = newWithInitial (toUInt32 (decimal (fst init)))
-        h1 = update h0 (arraySlice b 0 (fst split))
-        h2 = update h1 (arraySlice b (fst split) n)
+        h1 = update h0 (Array.slice b 0 (fst split))
+        h2 = update h1 (Array.slice b (fst split) n)
     in (fst input, #[fst whole, fst pieces], #[shown (hash b), shown (finalize h2)], snd pieces)
   | kind == 1 =
     let a = str (i + 1)
@@ -116,5 +117,5 @@ examples : () -> () ! Test
 examples u =
   let a = assertEq (hashString "hello world") (toUInt32 222957957) "hello world"
       b = assertEq (hashString "") (toUInt32 0) "empty"
-      h = update (update newHasher (stringToBytes "hello")) (stringToBytes " world")
+      h = update (update newHasher (Bytes.fromString "hello")) (Bytes.fromString " world")
   in assertEq (finalize h) (toUInt32 222957957) "in pieces"

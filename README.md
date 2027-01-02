@@ -27,12 +27,12 @@ Crc32 = { git = "https://github.com/idyll-org/Crc32", branch = "main" }
 
 ```idris
 use Crc32 (hashString, newHasher, update, finalize)
-use Std.Bytes (stringToBytes)
+use Std.Bytes as Bytes
 
 checksums : (UInt32, UInt32)
 checksums =
   ( hashString "hello world",              -- 222957957 (0x0D4A1185)
-    finalize (update (update newHasher (stringToBytes "hello")) (stringToBytes " world"))
+    finalize (update (update newHasher (Bytes.fromString "hello")) (Bytes.fromString " world"))
   )
 ```
 
